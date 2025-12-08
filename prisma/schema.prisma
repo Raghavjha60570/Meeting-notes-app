@@ -1,0 +1,54 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Meeting {
+  id           String      @id @default(cuid())
+  zoomMeetingId String
+  userId        String
+  status        String      // active, ended
+  startedAt     DateTime
+  endedAt       DateTime?
+
+  transcripts   Transcript[]
+  summaries     Summary[]
+
+  @@index([zoomMeetingId])
+  @@index([userId])
+  @@index([status])
+}
+
+model Transcript {
+  id        String   @id @default(cuid())
+  meetingId String
+  timestamp Int
+  text      String
+  raw       Json?
+
+  meeting   Meeting  @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+
+  @@index([meetingId])
+  @@index([timestamp])
+}
+
+model Summary {
+  id        String   @id @default(cuid())
+  meetingId String
+  type      String   // "summary", "action_items", "topics"
+  content   Json
+  createdAt DateTime @default(now())
+
+  meeting Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+
+  @@index([meetingId])
+  @@index([type])
+}
+
