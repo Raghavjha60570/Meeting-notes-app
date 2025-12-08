@@ -19,6 +19,18 @@ export class ApiError extends Error {
 }
 
 /**
+ * Get base API URL from environment or use proxy
+ */
+function getApiUrl(): string {
+  const apiUrl = import.meta.env.VITE_API_URL;
+  if (apiUrl) {
+    return apiUrl;
+  }
+  // If no VITE_API_URL, use relative URLs (proxy will handle it)
+  return '';
+}
+
+/**
  * Base fetcher function that handles all API requests
  */
 export async function fetcher<T>(
@@ -28,13 +40,14 @@ export async function fetcher<T>(
   const { params, ...fetchOptions } = options;
 
   // Build URL with query parameters
-  let finalUrl = url;
+  const baseUrl = getApiUrl();
+  let finalUrl = baseUrl ? `${baseUrl}${url}` : url;
   if (params) {
     const searchParams = new URLSearchParams();
     Object.entries(params).forEach(([key, value]) => {
       searchParams.append(key, String(value));
     });
-    finalUrl = `${url}?${searchParams.toString()}`;
+    finalUrl = `${finalUrl}?${searchParams.toString()}`;
   }
 
   // Set default headers

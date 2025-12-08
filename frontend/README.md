@@ -20,15 +20,34 @@ Frontend for Meeting Notes App (TL;DV alternative) built with React, Vite, TypeS
 npm install
 ```
 
-2. Start development server:
+2. Create `.env` file in the `frontend` directory:
+```bash
+VITE_API_URL=http://localhost:3000
+```
+
+3. Start development server:
 ```bash
 npm run dev
 ```
 
-3. Build for production:
+The frontend will run on `http://localhost:5173` and proxy API requests to the backend at `http://localhost:3000`.
+
+4. Build for production:
 ```bash
 npm run build
 ```
+
+## Testing Backend Connection
+
+The Dashboard includes a "Test Backend" button that will:
+- Call `GET /api/meetings`
+- Log the response to the console
+- Show an alert with the result
+
+This verifies that:
+- The request reaches the backend
+- Credentials (cookies) are being sent correctly
+- CORS is configured properly
 
 ## Project Structure
 

@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useMeetings } from '../hooks/useMeetings';
 import { MeetingCard } from '../components/MeetingCard';
 import { Loader } from '../components/Loader';
-import { Search, Filter } from 'lucide-react';
+import { Search, Filter, TestTube } from 'lucide-react';
+import { getMeetings } from '../api/meetings';
 
 export function Dashboard() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -35,10 +36,30 @@ export function Dashboard() {
     );
   }
 
+  const testBackendConnection = async () => {
+    try {
+      console.log('Testing backend connection...');
+      const response = await getMeetings();
+      console.log('✅ Backend connection successful!', response);
+      alert('Backend connection successful! Check console for details.');
+    } catch (error) {
+      console.error('❌ Backend connection failed:', error);
+      alert('Backend connection failed! Check console for details.');
+    }
+  };
+
   return (
     <div className="p-6 space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">Meetings</h1>
+        <button
+          onClick={testBackendConnection}
+          className="flex items-center gap-2 px-4 py-2 bg-secondary hover:bg-secondary/80 rounded-md text-sm"
+          title="Test backend connection"
+        >
+          <TestTube className="h-4 w-4" />
+          <span className="hidden md:inline">Test Backend</span>
+        </button>
       </div>
 
       <div className="flex flex-col md:flex-row gap-4">
