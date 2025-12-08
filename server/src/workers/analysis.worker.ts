@@ -2,7 +2,6 @@ import { Worker } from 'bullmq';
 import redis from '../config/redis';
 import logger from '../lib/logger';
 import prisma from '../config/db';
-import * as analysisQueueService from '../services/analysisQueue.service';
 
 export const analysisWorker = new Worker(
   'analysis',

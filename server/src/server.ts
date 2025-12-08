@@ -2,6 +2,10 @@ import app from './app';
 import env from './config/env';
 import logger from './lib/logger';
 
+// Import workers to initialize them
+import './workers/deepgramReceiver.worker';
+import './workers/analysis.worker';
+
 const PORT = parseInt(env.PORT, 10);
 
 const server = app.listen(PORT, () => {
