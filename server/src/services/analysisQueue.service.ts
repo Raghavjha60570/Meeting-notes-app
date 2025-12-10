@@ -5,7 +5,7 @@ import logger from '../lib/logger';
 export const analysisQueue = new Queue('analysis', {
   connection: redis,
   defaultJobOptions: {
-    attempts: 3,
+    attempts: 5,
     backoff: {
       type: 'exponential',
       delay: 2000,

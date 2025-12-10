@@ -27,6 +27,11 @@ const envSchema = z.object({
   // Deepgram
   DEEPGRAM_API_KEY: z.string().optional(),
 
+  // LLM / OpenAI
+  OPENAI_API_KEY: z.string().optional(),
+  OPENAI_MODEL: z.string().default('gpt-4o-mini'),
+  OPENAI_EMBEDDING_MODEL: z.string().default('text-embedding-3-small'),
+
   // AWS S3
   AWS_ACCESS_KEY_ID: z.string().optional(),
   AWS_SECRET_ACCESS_KEY: z.string().optional(),
