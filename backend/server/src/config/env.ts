@@ -47,6 +47,13 @@ const envSchema = z.object({
   // S3-Compatible (Wasabi/Cloudflare R2)
   S3_ENDPOINT: z.string().optional(),
   S3_FORCE_PATH_STYLE: z.string().default('false'),
+
+  // Google Meet Bot
+  GOOGLE_EMAIL: z.string().optional(),
+  GOOGLE_PASSWORD: z.string().optional(),
+  GOOGLE_BOT_COOKIES_BUCKET: z.string().optional(),
+  GOOGLE_AUTH_TYPE: z.enum(['cookies', 'credentials']).default('credentials'),
+  BOT_AUDIO_DEVICE: z.string().default('default'),
 });
 
 export type Env = z.infer<typeof envSchema>;

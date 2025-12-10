@@ -143,12 +143,38 @@ services:
     networks:
       - meeting-notes-network
 
+  googlemeetbot:
+    build:
+      context: ..
+      dockerfile: infrastructure/googlebot.Dockerfile
+    container_name: meeting-notes-googlemeetbot
+    env_file:
+      - ../.env
+    depends_on:
+      redis:
+        condition: service_healthy
+      server:
+        condition: service_healthy
+    volumes:
+      - ../backend/server:/app
+      - ../backend/prisma:/app/prisma
+      - googlemeetbot_cookies:/app/cookies
+      - /tmp/pulse.sock:/tmp/pulse.sock:ro
+    environment:
+      - PULSE_SERVER=unix:/tmp/pulse.sock
+      - NODE_ENV=production
+    restart: unless-stopped
+    networks:
+      - meeting-notes-network
+
 volumes:
   postgres_data:
     driver: local
   redis_data:
     driver: local
   minio_data:
+    driver: local
+  googlemeetbot_cookies:
     driver: local
 
 networks:

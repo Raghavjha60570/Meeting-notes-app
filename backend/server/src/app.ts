@@ -8,6 +8,7 @@ import zoomRoutes from './routes/zoom.routes';
 import deepgramRoutes from './routes/deepgram.routes';
 import meetingsRoutes from './routes/meetings.routes';
 import analysisRoutes from './routes/analysis.routes';
+import googleRoutes from './routes/google.routes';
 
 const app: Express = express();
 
@@ -48,6 +49,7 @@ app.use('/api/zoom', zoomRoutes);
 app.use('/api/deepgram', deepgramRoutes);
 app.use('/api/meetings', meetingsRoutes);
 app.use('/api/analysis', analysisRoutes);
+app.use('/api/google', googleRoutes);
 
 // 404 handler
 app.use((req: Request, res: Response) => {
