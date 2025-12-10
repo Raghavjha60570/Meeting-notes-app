@@ -1,0 +1,99 @@
+name: Deploy Frontend
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'frontend/**'
+      - 'infrastructure/frontend.Dockerfile'
+      - 'infrastructure/nginx.conf'
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+        cache: 'npm'
+
+    - name: Install frontend dependencies
+      working-directory: ./frontend
+      run: npm ci
+
+    - name: Build frontend
+      working-directory: ./frontend
+      run: npm run build
+      env:
+        VITE_API_URL: ${{ secrets.VITE_API_URL || 'https://meeting-notes-api.onrender.com' }}
+
+    - name: Deploy to Vercel
+      if: env.VERCEL_TOKEN != ''
+      working-directory: ./frontend
+      run: |
+        npm i -g vercel
+        vercel --prod --token=${{ secrets.VERCEL_TOKEN }} --yes
+      env:
+        VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+
+    - name: Deploy to Render (alternative)
+      if: env.VERCEL_TOKEN == '' && env.RENDER_SERVICE_ID != ''
+      run: |
+        echo "Deploying frontend to Render..."
+        curl -X POST "${{ secrets.RENDER_DEPLOY_HOOK_FRONTEND }}" \
+          -H "Content-Type: application/json" \
+          --max-time 300 \
+          --retry 3 \
+          --retry-delay 10
+      env:
+        RENDER_DEPLOY_HOOK_FRONTEND: ${{ secrets.RENDER_DEPLOY_HOOK_FRONTEND }}
+
+    - name: Deploy to Railway (alternative)
+      if: env.VERCEL_TOKEN == '' && env.RENDER_SERVICE_ID == '' && env.RAILWAY_TOKEN != ''
+      run: |
+        echo "Deploying frontend to Railway..."
+        npx @railway/cli@latest up --service meeting-notes-frontend
+      env:
+        RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+
+    - name: Wait for deployment
+      run: |
+        echo "Waiting for frontend deployment..."
+        sleep 20
+
+    - name: Health check frontend
+      run: |
+        echo "Checking frontend health..."
+        for i in {1..10}; do
+          if curl -f -s "${{ secrets.FRONTEND_URL }}" > /dev/null; then
+            echo "Frontend is healthy!"
+            exit 0
+          fi
+          echo "Waiting for frontend... ($i/10)"
+          sleep 20
+        done
+        echo "Frontend health check failed"
+        exit 1
+      env:
+        FRONTEND_URL: ${{ secrets.FRONTEND_URL || 'https://meeting-notes-app.vercel.app' }}
+
+    - name: Notify deployment success
+      if: success()
+      run: |
+        echo "✅ Frontend deployment successful"
+        echo "🚀 Frontend is live at: ${{ secrets.FRONTEND_URL || 'https://meeting-notes-app.vercel.app' }}"
+
+    - name: Notify deployment failure
+      if: failure()
+      run: |
+        echo "❌ Frontend deployment failed"
+        curl -X POST -H 'Content-type: application/json' \
+          --data '{"text":"❌ Frontend deployment failed for commit ${{ github.sha }}"}' \
+          ${{ secrets.SLACK_WEBHOOK_URL }}
+      env:
+        SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}

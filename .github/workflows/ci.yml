@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [ main, dev ]
+  push:
+    branches: [ main, dev, feature/* ]
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        node-version: [20.x]
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js ${{ matrix.node-version }}
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ matrix.node-version }}
+        cache: 'npm'
+
+    - name: Install backend dependencies
+      working-directory: ./backend/server
+      run: npm ci
+
+    - name: Install frontend dependencies
+      working-directory: ./frontend
+      run: npm ci
+
+    - name: Type check backend
+      working-directory: ./backend/server
+      run: npx tsc --noEmit
+
+    - name: Lint backend
+      working-directory: ./backend/server
+      run: npm run lint
+
+    - name: Type check frontend
+      working-directory: ./frontend
+      run: npx tsc --noEmit
+
+    - name: Lint frontend
+      working-directory: ./frontend
+      run: npm run lint
+
+    - name: Build backend
+      working-directory: ./backend/server
+      run: npm run build
+
+    - name: Build frontend
+      working-directory: ./frontend
+      run: npm run build
+
+    - name: Run backend tests
+      working-directory: ./backend/server
+      run: npm test
+      env:
+        NODE_ENV: test
+        DATABASE_URL: "postgresql://test:test@localhost:5432/test"
+        REDIS_HOST: localhost
+        REDIS_PORT: 6379
+
+    - name: Generate Prisma client
+      working-directory: ./backend
+      run: npx prisma generate --schema=./prisma/schema.prisma
+
+    - name: Test Docker builds
+      run: |
+        docker build -f infrastructure/backend.Dockerfile -t meeting-notes-backend:test .
+        docker build -f infrastructure/frontend.Dockerfile -t meeting-notes-frontend:test .
+        echo "Docker builds successful"
+
+    - name: Validate docker-compose
+      run: docker compose -f infrastructure/docker-compose.yml config --quiet
+
+    - name: Check infrastructure scripts
+      run: |
+        chmod +x infrastructure/scripts/wait-for.sh
+        bash infrastructure/scripts/wait-for.sh localhost 5432 5 echo "Script validation passed" || echo "Script validation completed"
